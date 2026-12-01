@@ -2,7 +2,6 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import type { MouseEvent } from "react"
 import { PriceText } from "@/components/PriceText"
 import { useWishlist } from "@/context/WishlistContext"
 import { formatArtworkDimensions, normalizeCategory, normalizeMedium, pickEnglish } from "@/lib/artwork-display"
@@ -12,9 +11,10 @@ type Props = {
   artwork: any
   badge?: "new" | null
   compact?: boolean
+  imageSizes?: string
 }
 
-export default function HomeProductCard({ artwork, badge = null, compact = false }: Props) {
+export default function HomeProductCard({ artwork, badge = null, compact = false, imageSizes = "(min-width: 768px) 25vw, 72vw" }: Props) {
   const { isInWishlist, toggleWishlist } = useWishlist()
   const id = artwork._id
   const slug = artwork.slug?.current || artwork._id
@@ -28,9 +28,7 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
   const saved = isInWishlist(id)
   const fromPrice = typeof artwork.price === "number"
 
-  const onWishlist = (event: MouseEvent) => {
-    event.preventDefault()
-    event.stopPropagation()
+  const onWishlist = () => {
     if (!primary) return
     toggleWishlist({
       id,
@@ -43,8 +41,8 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
   }
 
   return (
-    <article className="group min-w-0">
-      <Link href={href} className="block">
+    <article className="relative min-w-0">
+      <Link href={href} className="group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-700">
         <div className="relative aspect-[4/5] overflow-hidden bg-[#f3f1eb]">
           {primary ? (
             <>
@@ -53,7 +51,7 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
                 alt={`${title}, hand-painted canvas art`}
                 fill
                 quality={90}
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                sizes={imageSizes}
                 className={`object-contain p-3 transition-opacity duration-300 ${secondary ? "group-hover:opacity-0" : ""}`}
               />
               {secondary && (
@@ -62,7 +60,7 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
                   alt={`${title}, room view`}
                   fill
                   quality={90}
-                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                  sizes={imageSizes}
                   className="object-contain p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                 />
               )}
@@ -80,23 +78,6 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
               New
             </span>
           )}
-
-          <button
-            type="button"
-            onClick={onWishlist}
-            aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
-            aria-pressed={saved}
-            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#1d1d1d] transition hover:bg-white"
-          >
-            <svg width="18" height="18" viewBox="0 0 20 20" fill={saved ? "currentColor" : "none"} aria-hidden="true">
-              <path
-                d="M10 16.2S3.8 12.2 3.8 7.9C3.8 5.9 5.3 4.5 7.2 4.5C8.4 4.5 9.4 5.1 10 6C10.6 5.1 11.6 4.5 12.8 4.5C14.7 4.5 16.2 5.9 16.2 7.9C16.2 12.2 10 16.2 10 16.2Z"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
         </div>
 
         <div className="grid gap-1.5 pt-3">
@@ -122,6 +103,24 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
           </span>
         </div>
       </Link>
+      {primary && (
+        <button
+          type="button"
+          onClick={onWishlist}
+          aria-label={`Wishlist: ${title}`}
+          aria-pressed={saved}
+          className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#1d1d1d] transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700"
+        >
+          <svg width="18" height="18" viewBox="0 0 20 20" fill={saved ? "currentColor" : "none"} aria-hidden="true">
+            <path
+              d="M10 16.2S3.8 12.2 3.8 7.9C3.8 5.9 5.3 4.5 7.2 4.5C8.4 4.5 9.4 5.1 10 6C10.6 5.1 11.6 4.5 12.8 4.5C14.7 4.5 16.2 5.9 16.2 7.9C16.2 12.2 10 16.2 10 16.2Z"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      )}
     </article>
   )
 }

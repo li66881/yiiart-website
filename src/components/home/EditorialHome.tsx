@@ -1,19 +1,21 @@
 import Image from "next/image"
 import Link from "next/link"
-import HeroSection, { type HeroSlide } from "@/components/HeroSection"
-import AutoplayVideo from "@/components/storefront/AutoplayVideo"
+import HeroSection from "@/components/HeroSection"
 import BestSellerTabs from "@/components/home/BestSellerTabs"
 import HomeProductCard from "@/components/home/HomeProductCard"
 import { PriceDisclosure } from "@/components/PriceText"
 import { normalizeCategory, normalizeMedium, pickEnglish } from "@/lib/artwork-display"
+import { resolveArtworkOrientation } from "@/lib/artwork-orientation"
 import { getArtworkImageUrl, hasArtworkImage } from "@/lib/artwork-images"
+import { getApprovedProductMedia } from "@/lib/artwork-media"
+import { getMarketingCollection } from "@/lib/collections"
+import { matchesMarketingCollection } from "@/lib/storefront/catalog-rules"
 import {
   buildEditorialHomeEdit,
   getArtworkVideo,
   pickArtworkSceneStill,
   pickHomepageHeroArtworks,
   pickHomepageStudioVideo,
-  resolveVisualImage,
 } from "@/lib/storefront/visual-content"
 import styles from "./editorial-home.module.css"
 
@@ -21,47 +23,26 @@ type EditorialHomeProps = {
   artworks: any[]
 }
 
-const heroMessages = [
-  {
-    eyebrow: "For hotels and restaurants",
-    title: "Hand-painted art for hospitality spaces.",
-    ctaHref: "/trade",
-    ctaLabel: "Explore project art",
-  },
-  {
-    eyebrow: "Hand-painted to order",
-    title: "Choose the scale of your wall.",
-    ctaHref: "/artworks?sort=featured",
-    ctaLabel: "Shop featured art",
-  },
-  {
-    eyebrow: "Custom painting",
-    title: "A painting shaped around your space.",
-    ctaHref: "/custom-painting",
-    ctaLabel: "Start a custom request",
-  },
-] as const
-
 const popularPaths = [
   { title: "Abstract", href: "/artworks?category=Abstract", match: ["abstract"] },
   { title: "Textured", href: "/collections/textured-wall-art", match: ["texture", "textured", "plaster"] },
   { title: "Neutral", href: "/artworks?color=Neutral", match: ["neutral", "minimal"] },
   { title: "Black and white", href: "/artworks?color=Black&color=White", match: ["black", "white", "monochrome"] },
   { title: "Minimalist", href: "/artworks?category=Minimalist", match: ["minimal"] },
-  { title: "Large wall art", href: "/collections/large-canvas-art", match: ["large", "oversized"] },
+  { title: "Large wall art", href: "/collections/large-canvas-art", collectionSlug: "large-canvas-art" },
 ]
 
 const roomShows = [
-  { title: "Living Room", href: "/collections/abstract-art-for-living-room" },
-  { title: "Bedroom", href: "/collections/bedroom-wall-art" },
-  { title: "Dining room", href: "/artworks?room=Dining%20Room" },
+  { title: "Living Room", sceneRole: "living_room", collectionSlug: "abstract-art-for-living-room", href: "/collections/abstract-art-for-living-room" },
+  { title: "Bedroom", sceneRole: "bedroom", collectionSlug: "bedroom-wall-art", href: "/collections/bedroom-wall-art" },
+  { title: "Dining room", sceneRole: "dining_room", href: "/artworks?room=Dining%20Room" },
   { title: "Office", href: "/artworks?room=Office" },
 ]
 
 const orientations = [
-  { title: "Horizontal", href: "/artworks?orientation=Landscape" },
-  { title: "Vertical", href: "/artworks?orientation=Portrait" },
-  { title: "Square", href: "/artworks?orientation=Square" },
+  { title: "Horizontal", orientation: "Landscape", href: "/artworks?orientation=Landscape" },
+  { title: "Vertical", orientation: "Portrait", href: "/artworks?orientation=Portrait" },
+  { title: "Square", orientation: "Square", href: "/artworks?orientation=Square" },
 ]
 
 const trustIcons = [
@@ -75,37 +56,26 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
   const { featured, newArrivals: newestCatalogArtworks, artistCollection } = buildEditorialHomeEdit(artworks)
   const withImages = artworks.filter(hasArtworkImage)
   const featuredArtworks = uniqueArtworks([...featured, ...withImages]).slice(0, 16)
-  const newArrivals = newestCatalogArtworks.filter(hasArtworkImage).slice(0, 24)
-  const heroArtworks = pickHomepageHeroArtworks(uniqueArtworks([...newArrivals, ...featuredArtworks, ...withImages]), 3)
-  const heroSlides: HeroSlide[] = heroArtworks.map((artwork, index) => {
-    const scene = pickArtworkSceneStill(artwork)
-    return {
-      imageUrl: scene?.url || getArtworkImageUrl(artwork, { width: 2560 }) || "",
-      imageAlt: `${pickEnglish(artwork.title, "YiiArt painting")} styled for a modern interior`,
-      shopHref: `/artwork/${artwork.slug?.current || artwork._id}`,
-      ...heroMessages[index % heroMessages.length],
-    }
-  })
+  const newArrivals = newestCatalogArtworks.filter(hasArtworkImage).slice(0, 8)
+  const [heroArtwork] = pickHomepageHeroArtworks(uniqueArtworks([...newArrivals, ...featuredArtworks, ...withImages]), 1)
+  const heroImage = heroArtwork
+    ? pickArtworkSceneStill(heroArtwork)?.url || getArtworkImageUrl(heroArtwork, { width: 1800 })
+    : undefined
+  const hero = heroArtwork && heroImage ? {
+    imageUrl: heroImage,
+    title: pickEnglish(heroArtwork.title, "Featured painting"),
+    href: `/artwork/${heroArtwork.slug?.current || heroArtwork._id}`,
+  } : undefined
   const studioVideoArtwork = pickHomepageStudioVideo(uniqueArtworks([...featuredArtworks, ...newArrivals, ...withImages]))
   const studioVideo = studioVideoArtwork ? getArtworkVideo(studioVideoArtwork) : null
-  const visualPool = withImages
-    .map((artwork) => pickArtworkSceneStill(artwork)?.url || getArtworkImageUrl(artwork, { width: 1800, height: 1200 }))
-    .filter(Boolean)
+  const [customArtwork] = withImages
+  const customImage = customArtwork
+    ? pickArtworkSceneStill(customArtwork)?.url || getArtworkImageUrl(customArtwork, { width: 1200, height: 800 })
+    : undefined
 
   return (
     <main className={styles.home}>
-      <HeroSection slides={heroSlides} />
-
-      <section className="border-b border-stone-200 bg-[#fbfaf6] px-4 py-12 sm:px-6 lg:px-10">
-        <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-stone-500">For hotels and restaurants</p>
-            <h2 className="mt-2 font-serif text-3xl text-stone-950">Artwork selected for hospitality spaces.</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600">Discuss coordinated artwork, custom sizes, and palette direction for guest rooms, lobbies, and dining spaces. Each quote is confirmed for the brief.</p>
-          </div>
-          <Link href="/trade" className="inline-flex shrink-0 justify-center border border-stone-900 px-6 py-4 text-sm font-medium text-stone-950 hover:bg-stone-950 hover:text-white">Explore hospitality art</Link>
-        </div>
-      </section>
+      <HeroSection artwork={hero} />
 
       <section id="featured-works" className={`${styles.section} ${styles.featured}`}>
         <div className={styles.shell}>
@@ -120,20 +90,32 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
         </div>
       </section>
 
-      <section className={`${styles.section} ${styles.popular}`} aria-label="Shop by popular">
+      <aside className={styles.customShortcut} aria-label="Custom painting">
+        <div className={`${styles.shell} ${styles.customShortcutContent}`}>
+          <p>Need a painting sized for your wall?</p>
+          <Link href="/custom-painting" className={styles.projectSecondary}>
+            Explore custom painting <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+      </aside>
+
+      <section className={`${styles.section} ${styles.popular}`} aria-labelledby="home-style-heading">
         <div className={styles.shell}>
           <div className={styles.sectionHeading}>
-            <h2>Shop By Popular</h2>
+            <h2 id="home-style-heading">Shop by style</h2>
           </div>
           <div className={styles.mosaic}>
             {popularPaths.map((style, index) => {
-              const matchedArtwork = withImages.find((artwork) => style.match.some((term) => artworkSearchText(artwork).includes(term)))
-              const image = matchedArtwork ? getArtworkImageUrl(matchedArtwork, { width: 1600, height: 1200 }) : resolveVisualImage(visualPool.slice(index))
+              const collection = style.collectionSlug && getMarketingCollection(style.collectionSlug)
+              const matchedArtwork = withImages.find((artwork) => collection
+                ? matchesMarketingCollection(artwork, collection)
+                : style.match?.some((term) => artworkSearchText(artwork).includes(term))
+              )
+              const image = matchedArtwork ? getArtworkImageUrl(matchedArtwork, { width: 1200, height: 900 }) : undefined
               return (
                 <Link key={style.title} href={style.href} className={`${styles.mosaicTile} ${index === 0 ? styles.mosaicFeature : ""}`}>
-                  {image ? <HomeSurfaceMedia image={image} artwork={matchedArtwork} alt={`${style.title} collection`} sizes="(min-width: 960px) 40vw, 100vw" /> : null}
+                  {image ? <HomeSurfaceMedia image={image} alt="" sizes={index === 0 ? "(min-width: 1101px) 66vw, (min-width: 721px) 100vw, 50vw" : "(min-width: 1101px) 33vw, 50vw"} /> : null}
                   <span className={styles.mosaicLabel}>
-                    <small>0{index + 1}</small>
                     <strong>{style.title}</strong>
                   </span>
                 </Link>
@@ -143,19 +125,37 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
         </div>
       </section>
 
-      <section className={styles.roomShows} aria-label="Shop by room">
-        {roomShows.map((room, index) => {
-          const image = resolveVisualImage(visualPool.slice(index + 1))
-          return (
-            <Link key={room.title} href={room.href} className={styles.roomShow}>
-              {image ? <HomeSurfaceMedia image={image} artwork={withImages[index + 1]} alt={`${room.title} wall art`} sizes="100vw" /> : null}
-              <span className={styles.roomShowCopy}>
-                <small>Shop by room</small>
-                <strong>{room.title}</strong>
-              </span>
-            </Link>
-          )
-        })}
+      <section className={`${styles.section} ${styles.rooms}`} aria-labelledby="home-room-heading">
+        <div className={styles.shell}>
+          <div className={styles.sectionHeading}>
+            <h2 id="home-room-heading">Shop by room</h2>
+          </div>
+          <div className={styles.roomShows}>
+            {roomShows.map((room) => {
+              const collection = room.collectionSlug && getMarketingCollection(room.collectionSlug)
+              const matched = withImages.filter((artwork) => collection
+                ? matchesMarketingCollection(artwork, collection)
+                : Array.isArray(artwork.roomTypes) &&
+                artwork.roomTypes.some((tag: unknown) =>
+                  typeof tag === "string" && tag.trim().toLowerCase() === room.title.toLowerCase()
+                )
+              )
+              const scene = room.sceneRole
+                ? matched.flatMap(getApprovedProductMedia).find((media) => media.type === "image" && media.role === room.sceneRole)
+                : undefined
+              const image = scene?.url
+                || (matched[0] && getArtworkImageUrl(matched[0], { width: 800, height: 600 }))
+              return (
+                <Link key={room.title} href={room.href} className={styles.roomShow}>
+                  <div className={styles.roomShowMedia}>
+                    {image && <HomeSurfaceMedia image={image} alt="" sizes="(min-width: 960px) 25vw, 50vw" />}
+                  </div>
+                  <span className={styles.roomShowCopy}>{room.title}<span aria-hidden="true">↗</span></span>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
       </section>
 
       {newArrivals.length > 0 ? (
@@ -182,11 +182,14 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
             <h2>Shop By Orientation</h2>
           </div>
           <div className={styles.orientGrid}>
-            {orientations.map((item, index) => {
-              const image = resolveVisualImage(visualPool.slice(index + 3))
+            {orientations.map((item) => {
+              const artwork = withImages.find((candidate) => resolveArtworkOrientation(candidate) === item.orientation)
+              const image = artwork && getArtworkImageUrl(artwork, { width: 800 })
               return (
                 <Link key={item.title} href={item.href} className={styles.orientCard}>
-                  {image ? <HomeSurfaceMedia image={image} artwork={withImages[index + 3]} alt={`${item.title} paintings`} sizes="(min-width: 960px) 33vw, 100vw" /> : null}
+                  <div className={styles.orientMedia}>
+                    {image && <Image src={image} alt="" fill sizes="33vw" />}
+                  </div>
                   <span>{item.title}</span>
                 </Link>
               )
@@ -216,8 +219,8 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
       <section className={styles.custom}>
         <div className={`${styles.shell} ${styles.customLayout}`}>
           <div className={styles.customMedia}>
-            {resolveVisualImage(visualPool) ? (
-              <Image src={resolveVisualImage(visualPool) || ""} alt="Custom painting shown in a considered interior" fill sizes="(min-width: 960px) 55vw, 100vw" />
+            {customImage ? (
+              <Image src={customImage} alt="Custom painting shown in a considered interior" fill sizes="(min-width: 960px) 55vw, 100vw" />
             ) : (
               <span>Custom painting service</span>
             )}
@@ -271,8 +274,11 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
               ) : null}
             </div>
             <div className={styles.studioFilmStage}>
-              <AutoplayVideo
+              <video
                 className={styles.studioFilmVideo}
+                controls
+                playsInline
+                preload="none"
                 poster={studioVideo.posterUrl || pickArtworkSceneStill(studioVideoArtwork)?.url || undefined}
                 src={studioVideo.url}
                 aria-label={`${pickEnglish(studioVideoArtwork?.title, "YiiArt painting")} hanging in a room`}
@@ -299,11 +305,10 @@ function HomeSurfaceMedia({
   sizes,
 }: {
   image: string
-  artwork?: any
   alt: string
   sizes: string
 }) {
-  return <Image src={image} alt={alt} fill quality={90} sizes={sizes} className="object-cover object-center" />
+  return <Image src={image} alt={alt} fill sizes={sizes} className="object-cover object-center" />
 }
 
 function artworkSearchText(artwork: any) {

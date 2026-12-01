@@ -6,7 +6,6 @@ import { pickEnglish } from "@/lib/artwork-display"
 import { getArtworkImageUrl } from "@/lib/artwork-images"
 import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo"
 import { PUBLIC_ARTWORK_GROQ_FILTER } from "@/lib/artwork-publication"
-import { normalizePublicArtworkFramingNotes } from "@/lib/storefront/framing-notes"
 
 export const revalidate = 600
 
@@ -17,12 +16,32 @@ const homepageSeoDescription =
 async function getData() {
   try {
     const artworks = await client.fetch(`*[_type == "artwork" && ${PUBLIC_ARTWORK_GROQ_FILTER}] | order(_createdAt desc){
-      ...,
-      artist->{name}
+      _id,
+      _createdAt,
+      slug,
+      title,
+      artist->{name},
+      category,
+      medium,
+      tags,
+      price,
+      dimensions,
+      widthCm,
+      heightCm,
+      orientation,
+      roomTypes,
+      seriesSlug,
+      collectionType,
+      featured,
+      images,
+      cloudflareImages[]{url},
+      productMedia[approvedForStorefront == true]{
+        _key, approvedForStorefront, url, posterUrl, mediaType, contentType, role, alt, width, height, sortOrder
+      }
     }`)
 
     return {
-      artworks: Array.isArray(artworks) ? artworks.map(normalizePublicArtworkFramingNotes) : [],
+      artworks: Array.isArray(artworks) ? artworks : [],
     }
   } catch {
     return { artworks: [] }

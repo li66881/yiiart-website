@@ -1,176 +1,37 @@
-"use client"
-
 import Image from "next/image"
 import Link from "next/link"
-import { useEffect, useState } from "react"
-import { shouldAutoplayCarousel } from "@/lib/storefront/visual-content"
-
-export type HeroSlide = {
-  imageUrl: string
-  imageAlt: string
-  eyebrow: string
-  title: string
-  ctaHref: string
-  ctaLabel: string
-  shopHref?: string
-}
+import styles from "./home/editorial-home.module.css"
 
 type HeroSectionProps = {
-  slides?: HeroSlide[]
-  imageUrl?: string
-  imageAlt?: string
+  artwork?: { imageUrl: string; title: string; href: string }
 }
 
-export default function HeroSection({
-  slides = [],
-  imageUrl,
-  imageAlt = "YiiArt hand-painted artwork in a modern interior",
-}: HeroSectionProps) {
-  const resolvedSlides = slides.length > 0
-    ? slides
-    : imageUrl
-      ? [{
-          imageUrl,
-          imageAlt,
-          eyebrow: "New collection",
-          title: "Art for the room you live in.",
-          ctaHref: "/artworks",
-          ctaLabel: "Shop all art",
-        }]
-      : []
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [userPaused, setUserPaused] = useState(false)
-  const [hoverPaused, setHoverPaused] = useState(false)
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
-  const slideCount = resolvedSlides.length
-  const activeSlide = resolvedSlides[activeIndex] || resolvedSlides[0]
-  const autoplay = shouldAutoplayCarousel({ slideCount, userPaused, hoverPaused, prefersReducedMotion })
-
-  useEffect(() => {
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const updatePreference = () => setPrefersReducedMotion(motionPreference.matches)
-    updatePreference()
-    motionPreference.addEventListener("change", updatePreference)
-    return () => motionPreference.removeEventListener("change", updatePreference)
-  }, [])
-
-  useEffect(() => {
-    if (!autoplay) return
-    const intervalId = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % slideCount)
-    }, 5600)
-    return () => window.clearInterval(intervalId)
-  }, [autoplay, slideCount])
-
-  useEffect(() => {
-    if (activeIndex >= slideCount && slideCount > 0) setActiveIndex(0)
-  }, [activeIndex, slideCount])
-
-  if (!activeSlide) {
-    return null
-  }
-
+export default function HeroSection({ artwork }: HeroSectionProps) {
   return (
-    <section
-      className="relative mt-[var(--yiiart-header-offset)] bg-[#fbfaf6] px-3 pb-2 pt-3 sm:px-6 lg:px-10"
-      onMouseEnter={() => setHoverPaused(true)}
-      onMouseLeave={() => setHoverPaused(false)}
-      aria-roledescription="carousel"
-      aria-label="Featured YiiArt collections"
-    >
-      <div className="relative mx-auto w-full max-w-[1600px] overflow-hidden rounded-[22px] bg-[#eceae4]">
-        <div className="relative aspect-[3/2] w-full md:aspect-[16/9]">
-          {resolvedSlides.map((slide, index) => (
-            <div
-              key={`${slide.imageUrl}-${index}`}
-              className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${index === activeIndex ? "opacity-100" : "pointer-events-none opacity-0"}`}
-              aria-hidden={index !== activeIndex}
-            >
-              <Image
-                src={slide.imageUrl}
-                alt={slide.imageAlt}
-                fill
-                priority={index === 0}
-                fetchPriority={index === 0 ? "high" : "low"}
-                quality={90}
-                sizes="100vw"
-                className="object-contain object-center"
-              />
-            </div>
-          ))}
-
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10" />
-
-          <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-6 px-5 pb-10 sm:px-10 lg:px-16">
-            <div className="max-w-xl text-white">
-              <p className="text-[12px] font-medium tracking-[0.08em] uppercase text-white/80">
-                {activeSlide.eyebrow}
-              </p>
-              <h1 className="mt-3 font-[family-name:var(--font-heading)] text-[2.25rem] font-light leading-none tracking-[-0.03em] sm:text-[3.25rem]">
-                {activeSlide.title}
-              </h1>
-              <div className="mt-6">
-                <Link href={activeSlide.ctaHref} className="yii-btn-primary">
-                  {activeSlide.ctaLabel}
-                </Link>
-              </div>
-            </div>
-
-            {activeSlide.shopHref ? (
-              <Link
-                href={activeSlide.shopHref}
-                className="mb-2 hidden h-12 w-12 items-center justify-center rounded-full border border-white/80 bg-white/90 text-[11px] font-medium text-[#171717] sm:inline-flex"
-                aria-label="Shop this look"
-              >
-                Shop
-              </Link>
-            ) : null}
-          </div>
-
-          {slideCount > 1 ? (
-            <>
-              <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
-                {resolvedSlides.map((slide, index) => (
-                  <button
-                    key={`${slide.imageUrl}-dot`}
-                    type="button"
-                    aria-label={`Show slide ${index + 1}`}
-                    aria-current={index === activeIndex}
-                    className={`h-2 w-2 rounded-full border border-white/75 transition ${index === activeIndex ? "bg-white" : "bg-white/30 hover:bg-white/60"}`}
-                    onClick={() => setActiveIndex(index)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                aria-label={userPaused ? "Start carousel" : "Pause carousel"}
-                title={prefersReducedMotion ? "Autoplay is disabled by your motion preference" : undefined}
-                disabled={prefersReducedMotion}
-                className="absolute bottom-4 right-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/55 bg-black/25 text-sm text-white transition hover:bg-black/45 disabled:cursor-default disabled:opacity-55"
-                onClick={() => setUserPaused((current) => !current)}
-              >
-                <span aria-hidden="true">{userPaused ? "\u25b6" : "\u2016"}</span>
-              </button>
-              <button
-                type="button"
-                aria-label="Previous slide"
-                className="absolute left-4 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-black/25 text-2xl text-white transition hover:bg-black/45 md:flex"
-                onClick={() => setActiveIndex((current) => (current - 1 + slideCount) % slideCount)}
-              >
-                <span aria-hidden="true">&#8249;</span>
-              </button>
-              <button
-                type="button"
-                aria-label="Next slide"
-                className="absolute right-4 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-black/25 text-2xl text-white transition hover:bg-black/45 md:flex"
-                onClick={() => setActiveIndex((current) => (current + 1) % slideCount)}
-              >
-                <span aria-hidden="true">&#8250;</span>
-              </button>
-            </>
-          ) : null}
+    <section className={styles.projectHero}>
+      <div className={styles.projectHeroCopy}>
+        <p className={styles.projectEyebrow}>For hotels and restaurants</p>
+        <h1>Hand-painted art for hospitality spaces.</h1>
+        <p>Plan coordinated artwork, custom sizes, and palettes for guest rooms, lobbies, and dining spaces.</p>
+        <div className={styles.projectHeroActions}>
+          <Link className={styles.projectPrimary} href="/trade">Explore project art</Link>
+          <Link className={styles.projectSecondary} href="/artworks">Shop paintings</Link>
         </div>
       </div>
+      {artwork && (
+        <figure className={styles.projectFigure}>
+          <div className={styles.projectHeroMedia}>
+            <Image
+              src={artwork.imageUrl}
+              alt={artwork.title}
+              fill
+              priority
+              sizes="(min-width: 1600px) 860px, (min-width: 901px) 56vw, 94vw"
+            />
+          </div>
+          <figcaption><Link href={artwork.href}>{artwork.title} <span aria-hidden="true">↗</span></Link></figcaption>
+        </figure>
+      )}
     </section>
   )
 }
