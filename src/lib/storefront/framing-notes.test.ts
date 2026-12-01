@@ -47,7 +47,7 @@ test("normalizes Sanity artwork notes before public pages serialize full product
     readFile("src/lib/storefront-content.ts", "utf8"),
   ])
 
-  assert.match(homePage, /artworks\.map\(normalizePublicArtworkFramingNotes\)/)
+  assert.doesNotMatch(homePage, /framingNotes|shippingProfile|\.\.\.,/)
   assert.match(artworksPage, /artworks\.map\(normalizePublicArtworkFramingNotes\)/)
   assert.match(collectionCatalog, /\.map\(normalizePublicArtworkFramingNotes\)/)
   assert.doesNotMatch(artworkPage, /Ships rolled for direct checkout|Rolled canvas is currently available for direct checkout/i)
