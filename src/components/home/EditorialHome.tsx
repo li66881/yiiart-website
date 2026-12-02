@@ -5,6 +5,7 @@ import BestSellerTabs from "@/components/home/BestSellerTabs"
 import HomeProductCard from "@/components/home/HomeProductCard"
 import { PriceDisclosure } from "@/components/PriceText"
 import { normalizeCategory, normalizeMedium, pickEnglish } from "@/lib/artwork-display"
+import { getArtworkTone, groupArtworks } from "@/lib/artwork-curation"
 import { resolveArtworkOrientation } from "@/lib/artwork-orientation"
 import { getArtworkImageUrl, hasArtworkImage } from "@/lib/artwork-images"
 import { getApprovedProductMedia } from "@/lib/artwork-media"
@@ -56,7 +57,13 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
   const { featured, newArrivals: newestCatalogArtworks, artistCollection } = buildEditorialHomeEdit(artworks)
   const withImages = artworks.filter(hasArtworkImage)
   const featuredArtworks = uniqueArtworks([...featured, ...withImages]).slice(0, 16)
-  const newArrivals = newestCatalogArtworks.filter(hasArtworkImage).slice(0, 8)
+  const newArrivalGroups = groupArtworks(newestCatalogArtworks.filter(hasArtworkImage), (artwork) => getArtworkTone(artwork.colorFamilies, artwork.slug?.current))
+  const newArrivalGroup = newArrivalGroups.find(({ name, items }) => name !== "Unclassified" && items.length >= 4)
+    || newArrivalGroups.find(({ name }) => name !== "Unclassified")
+    || newArrivalGroups[0]
+  const newArrivals = newArrivalGroup?.items.slice(0, 8) || []
+  const artistGroups = groupArtworks(artistCollection, (artwork) => normalizeCategory(artwork.category) || "Unclassified")
+  const artistGroup = artistGroups.find(({ items }) => items.length >= 3) || artistGroups[0]
   const [heroArtwork] = pickHomepageHeroArtworks(uniqueArtworks([...newArrivals, ...featuredArtworks, ...withImages]), 1)
   const heroImage = heroArtwork
     ? pickArtworkSceneStill(heroArtwork)?.url || getArtworkImageUrl(heroArtwork, { width: 1800 })
@@ -162,8 +169,8 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
         <section className={`${styles.section} ${styles.newArrivals}`}>
           <div className={styles.shell}>
             <div className={styles.sectionHeading}>
-              <h2>New In</h2>
-              <Link href="/artworks?sort=newest" className={styles.textLink}>View all</Link>
+              <h2>New In{newArrivalGroup ? ` · ${newArrivalGroup.name}` : ""}</h2>
+              <Link href={newArrivalGroup ? `/artworks?sort=newest&tone=${encodeURIComponent(newArrivalGroup.name)}` : "/artworks?sort=newest"} className={styles.textLink}>View all</Link>
             </div>
             <div className={styles.artworkRail}>
               {newArrivals.map((artwork) => (
@@ -198,15 +205,15 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
         </div>
       </section>
 
-      {artistCollection.length > 0 ? (
+      {artistGroup ? (
         <section className={`${styles.section} ${styles.artistCollection}`}>
           <div className={styles.shell}>
             <div className={styles.sectionHeading}>
-              <h2>Featured Artists</h2>
+              <h2>Featured Artists · {artistGroup.name}</h2>
               <Link href="/artists" className={styles.textLink}>View all</Link>
             </div>
             <div className={styles.artworkRail}>
-              {artistCollection.slice(0, 8).map((artwork) => (
+              {artistGroup.items.map((artwork) => (
                 <div key={artwork._id} className={styles.railItem}>
                   <HomeProductCard artwork={artwork} compact />
                 </div>
