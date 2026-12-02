@@ -1,3 +1,4 @@
+import { getArtworkTone, type ArtworkTone } from "./artwork-curation"
 import {
   formatArtworkDimensions,
   normalizeCategory,
@@ -31,6 +32,7 @@ export type ArtworkDiscoveryItem = {
   styles: string[]
   rooms: string[]
   colors: string[]
+  tone?: ArtworkTone
   size: string
   orientation: string
   collectionType: "new_collection" | "artist_collection"
@@ -140,6 +142,7 @@ export function buildArtworkDiscoveryItem(artwork: any, imageUrl?: string): Artw
     featured: artwork.featured === true,
     styles: unique([category].filter(Boolean)),
     rooms: unique(rooms.length > 0 ? rooms : inferRooms(category)),
+    tone: getArtworkTone(colors, artwork.slug?.current),
     colors: unique(colors.length > 0 ? colors : inferColors(artwork, category)),
     size,
     orientation,

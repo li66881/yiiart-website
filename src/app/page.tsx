@@ -30,6 +30,7 @@ async function getData() {
       heightCm,
       orientation,
       roomTypes,
+      colorFamilies,
       seriesSlug,
       collectionType,
       featured,

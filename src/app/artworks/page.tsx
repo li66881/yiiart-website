@@ -111,6 +111,7 @@ export default async function ArtworksPage({ searchParams }: Props) {
           </nav>
 
           <ArtworkDiscoveryGrid
+            initialTone={typeof params.tone === "string" ? params.tone : undefined}
             items={artworkItems}
             initialFilters={initialDiscovery.filters}
             initialSort={initialDiscovery.sortMode}
