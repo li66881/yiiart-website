@@ -124,7 +124,8 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:path*',
+        // Ownership verification must be served on the requested apex hostname.
+        source: '/:path((?!openai-business-profile-90d8ff5ed29abfd86af8af6fa74d26d1b35dea626a80a5b8c33a449ee09a2b69\\.html$).*)',
         has: [
           {
             type: 'host',
