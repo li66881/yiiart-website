@@ -1,3 +1,5 @@
+import roomEditions from "@/lib/room-editions.json"
+import type { ProductMediaItem } from "@/lib/artwork-media"
 import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -61,6 +63,10 @@ import {
 import storefrontStyles from "@/components/storefront/storefront.module.css"
 
 export const revalidate = 600
+
+function roomEdition(slug: string) {
+  return Object.hasOwn(roomEditions, slug) ? roomEditions[slug as keyof typeof roomEditions] : undefined
+}
 
 async function getArtwork(slug: string) {
   try {
@@ -147,7 +153,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     notFound()
   }
 
-  const title = pickEnglish(artwork.title, "Original artwork")
+  const edition = roomEdition(slug)
+  const title = edition?.title || pickEnglish(artwork.title, "Original artwork")
   const artistName = pickEnglish(artwork.artist?.name, "YiiArt")
   const dimensions = formatArtworkDimensions(artwork)
   const category = normalizeCategory(artwork.category)
@@ -175,9 +182,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     })
   const imageUrl = getArtworkImageUrl(artwork, { width: 1200, height: 630 })
 
-  return buildSeoMetadata({
-    title: buildArtworkSeoTitle(artwork),
-    description,
+  const metadata = buildSeoMetadata({
+    title: edition?.seoTitle || buildArtworkSeoTitle(artwork),
+    description: edition?.metaDescription || description,
     path: `/artwork/${slug}`,
     image: imageUrl,
     imageAlt: `${title} by ${artistName}, original handmade artwork`,
@@ -185,6 +192,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       ? artwork.seoKeywords.filter((keyword: unknown): keyword is string => typeof keyword === "string" && keyword.trim().length > 0)
       : undefined,
   })
+  return edition ? { ...metadata, title: { absolute: edition.seoTitle } } : metadata
 }
 
 export default async function ArtworkPage({
@@ -218,7 +226,8 @@ async function ArtworkContent({
   variantParams: { size?: string | string[]; finish?: string | string[] }
 }) {
 
-  const title = pickEnglish(artwork.title, "Untitled artwork")
+  const edition = roomEdition(slug)
+  const title = edition?.title || pickEnglish(artwork.title, "Untitled artwork")
   const artistName = pickEnglish(artwork.artist?.name, "YiiArt")
   const category = normalizeCategory(artwork.category)
   const medium = normalizeMedium(artwork.medium)
@@ -243,6 +252,13 @@ async function ArtworkContent({
     roomTypes,
   })
   const galleryMedia = buildProductGalleryMedia(artwork, galleryImages, artworkImageAlt)
+  if (edition) {
+    const rooms = edition.scenes.map((scene): ProductMediaItem => ({
+      ...scene, id: scene.url, type: "image", role: scene.role as ProductMediaItem["role"],
+      width: 1254, height: 1254,
+    }))
+    galleryMedia.splice(1, 0, ...rooms)
+  }
   const editorialMedia = galleryMedia.find((media) =>
     media.type === "image"
       && ["detail", "living_room", "bedroom", "dining_room"].includes(media.role)
@@ -259,7 +275,7 @@ async function ArtworkContent({
       kind: index === 0 ? "artwork" as const : "detail" as const,
     })),
   )
-  const contentCopy = buildArtworkContentCopy({
+  const contentCopy = edition ? { ...edition, artworkStory: "" } : buildArtworkContentCopy({
     title,
     artistName,
     category,
@@ -273,6 +289,7 @@ async function ArtworkContent({
   })
   const displayProduct = {
     ...storefrontProduct,
+    ...(edition ? { title } : {}),
     shortDescription: contentCopy.shortDescription || storefrontProduct.shortDescription,
   }
   const initialVariant = resolveProductVariantIds(storefrontProduct, variantParams)
