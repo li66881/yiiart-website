@@ -1,3 +1,5 @@
+import { orderedGroups, type HomeSelection } from "@/lib/home-selection"
+import SelectionGrid from "./SelectionGrid"
 import Image from "next/image"
 import Link from "next/link"
 import HeroSection from "@/components/HeroSection"
@@ -22,6 +24,7 @@ import styles from "./editorial-home.module.css"
 
 type EditorialHomeProps = {
   artworks: any[]
+  selection: HomeSelection | null
 }
 
 const popularPaths = [
@@ -53,20 +56,24 @@ const trustIcons = [
   ["Damage support", "Keep packaging and send clear photos."],
 ] as const
 
-export default function EditorialHome({ artworks }: EditorialHomeProps) {
-  const { featured, newArrivals: newestCatalogArtworks, artistCollection } = buildEditorialHomeEdit(artworks)
+export default function EditorialHome({ artworks, selection }: EditorialHomeProps) {
   const withImages = artworks.filter(hasArtworkImage)
-  const featuredArtworks = uniqueArtworks([...featured, ...withImages]).slice(0, 16)
-  const newArrivalGroups = groupArtworks(newestCatalogArtworks.filter(hasArtworkImage), (artwork) => getArtworkTone(artwork.colorFamilies, artwork.slug?.current))
+  const groups = orderedGroups(selection, withImages)
+  const chosen = groups.flatMap(group => group.works)
+  const chosenIds = new Set(chosen.map(work => work._id))
+  const remaining = withImages.filter(work => !chosenIds.has(work._id))
+  const { featured, artistCollection } = buildEditorialHomeEdit(remaining)
+  const featuredArtworks = chosen.length ? chosen : uniqueArtworks([...featured, ...withImages]).slice(0, 16)
+  const newArrivalGroups = groupArtworks(remaining.filter(work => work.collectionType === "new_collection"), (artwork) => getArtworkTone(artwork.colorFamilies, artwork.slug?.current))
   const newArrivalGroup = newArrivalGroups.find(({ name, items }) => name !== "Unclassified" && items.length >= 4)
     || newArrivalGroups.find(({ name }) => name !== "Unclassified")
     || newArrivalGroups[0]
   const newArrivals = newArrivalGroup?.items.slice(0, 8) || []
   const artistGroups = groupArtworks(artistCollection, (artwork) => normalizeCategory(artwork.category) || "Unclassified")
   const artistGroup = artistGroups.find(({ items }) => items.length >= 3) || artistGroups[0]
-  const [heroArtwork] = pickHomepageHeroArtworks(uniqueArtworks([...newArrivals, ...featuredArtworks, ...withImages]), 1)
+  const heroArtwork = chosen[0] || pickHomepageHeroArtworks(uniqueArtworks([...newArrivals, ...featuredArtworks, ...withImages]), 1)[0]
   const heroImage = heroArtwork
-    ? pickArtworkSceneStill(heroArtwork)?.url || getArtworkImageUrl(heroArtwork, { width: 1800 })
+    ? heroArtwork.sceneUrl || pickArtworkSceneStill(heroArtwork)?.url || getArtworkImageUrl(heroArtwork, { width: 1800 })
     : undefined
   const hero = heroArtwork && heroImage ? {
     imageUrl: heroImage,
@@ -82,13 +89,15 @@ export default function EditorialHome({ artworks }: EditorialHomeProps) {
 
   return (
     <main className={styles.home}>
-      <HeroSection artwork={hero} />
+      <HeroSection artwork={hero} selection={chosen.length ? selection : null} />
 
       <section id="featured-works" className={`${styles.section} ${styles.featured}`}>
         <div className={styles.shell}>
           {featuredArtworks.length > 0 ? (
             <>
-              <BestSellerTabs artworks={featuredArtworks} />
+              {groups.length ? (
+                <SelectionGrid groups={groups} title={selection?.title} />
+              ) : <BestSellerTabs artworks={featuredArtworks} />}
               <p className={styles.priceDisclosure}><PriceDisclosure /></p>
             </>
           ) : (

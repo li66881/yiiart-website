@@ -11,10 +11,11 @@ type Props = {
   artwork: any
   badge?: "new" | null
   compact?: boolean
+  presentation?: "scene" | "art"
   imageSizes?: string
 }
 
-export default function HomeProductCard({ artwork, badge = null, compact = false, imageSizes = "(min-width: 768px) 25vw, 72vw" }: Props) {
+export default function HomeProductCard({ artwork, presentation, badge = null, compact = false, imageSizes = "(min-width: 768px) 25vw, 72vw" }: Props) {
   const { isInWishlist, toggleWishlist } = useWishlist()
   const id = artwork._id
   const slug = artwork.slug?.current || artwork._id
@@ -23,7 +24,8 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
   const artist = pickEnglish(artwork.artist?.name, "YiiArt")
   const images = getArtworkImageUrls(artwork, { width: 1400 })
   const primary = images[0] || getArtworkImageUrl(artwork, { width: 1400 })
-  const secondary = images[1]
+  const scene = presentation === "scene" && artwork.sceneUrl
+  const secondary = presentation ? null : images[1]
   const meta = [normalizeCategory(artwork.category), normalizeMedium(artwork.medium)].filter(Boolean).join(" / ")
   const saved = isInWishlist(id)
   const fromPrice = typeof artwork.price === "number"
@@ -43,16 +45,16 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
   return (
     <article className="relative min-w-0">
       <Link href={href} className="group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-700">
-        <div className="relative aspect-[4/5] overflow-hidden bg-[#f3f1eb]">
+        <div className={presentation ? "relative aspect-square overflow-hidden bg-white" : "relative aspect-[4/5] overflow-hidden bg-[#f3f1eb]"}>
           {primary ? (
             <>
               <Image
-                src={primary}
-                alt={`${title}, hand-painted canvas art`}
+                src={scene || primary}
+                alt={scene ? `${title}, room visualization` : `${title}, hand-painted canvas art`}
                 fill
                 quality={90}
                 sizes={imageSizes}
-                className={`object-contain p-3 transition-opacity duration-300 ${secondary ? "group-hover:opacity-0" : ""}`}
+                className={scene ? "object-contain" : `object-contain p-3 transition-opacity duration-300 ${secondary ? "group-hover:opacity-0" : ""}`}
               />
               {secondary && (
                 <Image
@@ -81,9 +83,9 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
         </div>
 
         <div className="grid gap-1.5 pt-3">
-          {meta && <p className="text-[12px] text-[#a4a4a4]">{meta}</p>}
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="text-[16px] font-medium leading-snug text-[#1d1d1d]">{title}</h3>
+          {!presentation && <p className="text-[12px] text-[#a4a4a4]">{meta}</p>}
+          <div className={presentation ? "grid gap-1" : "flex items-start justify-between gap-3"}>
+            <h3 className="text-[16px] font-medium leading-snug text-[#1d1d1d]">{presentation ? title.split(" \u2013 ")[0] : title}</h3>
             <p className="shrink-0 text-right text-[16px] font-medium text-[#1d1d1d]">
               {fromPrice ? (
                 <>
@@ -95,12 +97,14 @@ export default function HomeProductCard({ artwork, badge = null, compact = false
               )}
             </p>
           </div>
+          {!presentation && <>
           <p className="text-[13px] text-[#a4a4a4]">
             {compact ? artist : formatArtworkDimensions(artwork) || artist}
           </p>
           <span className="pt-1 text-[13px] font-medium text-[#1d1d1d] underline-offset-4 group-hover:underline">
             Choose options
           </span>
+          </>}
         </div>
       </Link>
       {primary && (

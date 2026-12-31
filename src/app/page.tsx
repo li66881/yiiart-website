@@ -15,7 +15,11 @@ const homepageSeoDescription =
 
 async function getData() {
   try {
-    const artworks = await client.fetch(`*[_type == "artwork" && ${PUBLIC_ARTWORK_GROQ_FILTER}] | order(_createdAt desc){
+    const [selection, artworks] = await Promise.all([
+      client.fetch(`*[_id=="homeSelection" && _type=="homeSelection"][0]{
+        eyebrow, heading, intro, title, groups[]{_key, title, "ids":works[]._ref}
+      }`).catch(() => null),
+      client.fetch(`*[_type == "artwork" && ${PUBLIC_ARTWORK_GROQ_FILTER}] | order(_createdAt desc){
       _id,
       _createdAt,
       slug,
@@ -31,6 +35,7 @@ async function getData() {
       orientation,
       roomTypes,
       colorFamilies,
+      "sceneUrl": roomScenes[0].asset->url,
       seriesSlug,
       collectionType,
       featured,
@@ -39,13 +44,15 @@ async function getData() {
       productMedia[approvedForStorefront == true]{
         _key, approvedForStorefront, url, posterUrl, mediaType, contentType, role, alt, width, height, sortOrder
       }
-    }`)
+    }`),
+    ])
 
     return {
+      selection,
       artworks: Array.isArray(artworks) ? artworks : [],
     }
   } catch {
-    return { artworks: [] }
+    return { artworks: [], selection: null }
   }
 }
 
@@ -76,7 +83,7 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-  const { artworks } = await getData()
+  const { artworks, selection } = await getData()
 
   return (
     <div className="flex min-h-screen flex-col bg-[#fbfaf6] text-stone-950">
@@ -85,7 +92,7 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBreadcrumbJsonLd([{ name: "Home", path: "/" }])) }}
       />
-      <EditorialHome artworks={artworks} />
+      <EditorialHome artworks={artworks} selection={selection} />
 
       <Footer />
     </div>
