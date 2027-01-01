@@ -34,6 +34,12 @@ export default function SelectionGrid({ groups, title }: { groups: Group[]; titl
             imageSizes="(min-width: 1200px) 420px, (min-width: 768px) 31vw, 46vw" />
         ))}
       </div>
+      {active !== null && all.length > visible.length && (
+        <button className={styles.showAll} type="button" onClick={() => {
+          setActive(null)
+          document.getElementById("featured-works")?.scrollIntoView()
+        }}>View all {all.length} featured artworks →</button>
+      )}
     </div>
   )
 }

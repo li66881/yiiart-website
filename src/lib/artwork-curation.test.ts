@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { artworkTones, getArtworkTone, groupArtworks } from "./artwork-curation"
+import { resolveBrowseGroup, artworkTones, getArtworkTone, groupArtworks } from "./artwork-curation"
 
 test("assigns one curation tone without inferring colour from unknown data", () => {
   assert.equal(getArtworkTone(["Neutral", "Green"]), "Greens")
@@ -21,4 +21,12 @@ test("keeps every work in exactly one visible group and preserves the supplied s
   const groups = groupArtworks(works, (work) => getArtworkTone(work.colors), artworkTones)
   assert.deepEqual(groups.map(({ name }) => name), ["Neutrals", "Greens", "Unclassified"])
   assert.deepEqual(groups.flatMap(({ items }) => items.map(({ id }) => id)), ["neutral", "green-1", "green-2", "untagged"])
+})
+
+test("unfiltered browsing keeps the full catalogue and explicit empty groups stay empty", () => {
+  const groups = [{name: "Neutrals", items: [1,2]}, {name: "Greens", items: [3]}]
+  assert.equal(resolveBrowseGroup(groups), undefined)
+  assert.equal(resolveBrowseGroup(groups, ""), undefined)
+  assert.deepEqual(resolveBrowseGroup(groups, "Greens")?.items, [3])
+  assert.deepEqual(resolveBrowseGroup(groups, "Blues")?.items, [])
 })

@@ -22,6 +22,8 @@ import { ProductStickyPurchaseBar } from "./ProductStickyPurchaseBar"
 import styles from "./storefront.module.css"
 
 type Props = {
+  referenceWidth?: number
+  referenceHeight?: number
   product: StorefrontProduct
   initialSize?: string
   initialFinish?: string
@@ -31,7 +33,7 @@ type Props = {
 }
 
 export default function ProductPurchasePanel({
-  product,
+  product, referenceWidth, referenceHeight,
   initialSize,
   initialFinish,
   directCheckoutAvailable,
@@ -45,11 +47,17 @@ export default function ProductPurchasePanel({
   const [quantity, setQuantity] = useState(1)
   const [confirmation, setConfirmation] = useState("")
   const [mainActionPassed, setMainActionPassed] = useState(false)
+  const [beforeAction, setBeforeAction] = useState(false)
+  const [configured, setConfigured] = useState(false)
   const mainActionCleanupRef = useRef<() => void>(() => undefined)
   const selection = useMemo(
     () => getProductSelection(product, sizeId, finishId),
     [finishId, product, sizeId],
   )
+  const panel = product.sizes.find(size => /per panel/i.test(size.label) && size.widthCm && size.heightCm)
+  const cols = Math.round((referenceWidth || 0) / (panel?.widthCm || 1))
+  const rows = Math.round((referenceHeight || 0) / (panel?.heightCm || 1))
+  const multi = panel && cols * rows > 1
   const { addItem } = useCart()
   const { currency } = useCurrency()
   const { isInWishlist, toggleWishlist } = useWishlist()
@@ -80,6 +88,7 @@ export default function ProductPurchasePanel({
     const updateMainActionPosition = () => {
       const rect = action.getBoundingClientRect()
       const viewportHeight = window.innerHeight || document.documentElement.clientHeight
+      setBeforeAction(rect.bottom > viewportHeight && window.innerWidth < 768)
       const isIntersecting = rect.bottom > 0 && rect.top < viewportHeight
       setMainActionPassed((wasPassed) => {
         if (rect.bottom <= 0) return true
@@ -89,9 +98,12 @@ export default function ProductPurchasePanel({
     }
 
     updateMainActionPosition()
+    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(updateMainActionPosition)
+    if (action.parentElement) resize?.observe(action.parentElement)
     window.addEventListener("scroll", updateMainActionPosition, { passive: true })
     window.addEventListener("resize", updateMainActionPosition)
     mainActionCleanupRef.current = () => {
+      resize?.disconnect()
       window.removeEventListener("scroll", updateMainActionPosition)
       window.removeEventListener("resize", updateMainActionPosition)
     }
@@ -160,31 +172,38 @@ export default function ProductPurchasePanel({
           ? <Link href={product.artistHref}>{product.artistName}</Link>
           : product.artistName}
       </p>
-      <ProductDescription description={product.shortDescription} />
+
 
       <div className={styles.priceBlock}>
         <p className={styles.price}><PriceText amountCny={selection?.priceCny} /></p>
         <p className={styles.disclosure}><PriceDisclosure /></p>
       </div>
 
+      <ProductDescription description={product.shortDescription} />
       {product.sizes.length > 0 && (
         <fieldset className={styles.options}>
-          <legend>Size</legend>
+          <legend>Size · Width × Height{multi ? " per panel" : ""}</legend>
           <label className={styles.sizeSelectLabel} htmlFor="product-size">
             <span className={styles.srOnly}>Select a size</span>
             <select
               id="product-size"
               className={styles.sizeSelect}
               value={selection?.size.id || sizeId}
-              onChange={(event) => setSizeId(event.target.value)}
+              onChange={(event) => {setSizeId(event.target.value);setConfigured(true)}}
             >
               {product.sizes.map((size) => (
                 <option key={size.id} value={size.id}>
-                  {formatSizeSelectLabel(size.widthCm, size.heightCm, size.label)}
+                  {size.widthCm && size.heightCm
+                    ? `${size.widthCm} × ${size.heightCm} cm  /  ${(size.widthCm / 2.54).toFixed(1)} × ${(size.heightCm / 2.54).toFixed(1)} in`
+                    : formatSizeSelectLabel(size.widthCm, size.heightCm, size.label)}
                 </option>
               ))}
             </select>
           </label>
+          {multi && selection?.size.widthCm && selection.size.heightCm ? (
+            <p role="status" className="text-sm text-stone-700">{cols * rows} panels · {cols > 1 ? "Side by side" : "Stacked vertically"} · {cols * selection.size.widthCm} × {rows * selection.size.heightCm} cm overall, excluding gaps</p>
+          ) : null}
+          <Link href="/size-guide" className="text-sm underline underline-offset-4">Size guide</Link>
         </fieldset>
       )}
 
@@ -193,14 +212,15 @@ export default function ProductPurchasePanel({
           finishes={product.finishes}
           rolledPriceCny={selection?.size.priceCny ?? product.sizes[0]?.priceCny ?? 0}
           selectedId={selection?.finish.id ?? finishId}
-          onChange={setFinishId}
+          requiresConfirmation={madeToOrder}
+          onChange={(id) => {setFinishId(id);setConfigured(true)}}
         />
       )}
 
-      <div className={styles.creation}>
-        <strong>{madeToOrder ? "Creation window" : "Availability"}</strong>
+      <details className={styles.creation}>
+        <summary className="cursor-pointer">{madeToOrder ? "Production & delivery" : "Availability"}</summary>
         <span>{product.creationWindow}</span>
-      </div>
+      </details>
 
       {!madeToOrder && (
         <p className={styles.originalQuantity}>Original artwork quantity is fixed at one.</p>
@@ -236,12 +256,6 @@ export default function ProductPurchasePanel({
       </div>
 
       <div className={styles.secondaryActions}>
-        <Link
-          href={`/custom-painting?intent=size-advice&artwork=${encodeURIComponent(product.slug)}`}
-          onClick={() => trackMarketingEvent("Contact", { location: "pdp_size_advice", content_name: product.slug })}
-        >
-          Need help choosing the right size?
-        </Link>
         <Link
           href={`/custom-painting?intent=custom&artwork=${encodeURIComponent(product.slug)}`}
           onClick={() => trackMarketingEvent("Contact", { location: "pdp_custom_request", content_name: product.slug })}
@@ -295,8 +309,12 @@ export default function ProductPurchasePanel({
 
       <p className={styles.confirmation} role="status" aria-live="polite">{confirmation}</p>
 
-      {selectedFinishDirectCheckoutAvailable && (
+      {selection && (
         <ProductStickyPurchaseBar
+          beforeAction={beforeAction}
+          configure={beforeAction && !configured}
+          onConfigure={() => setConfigured(true)}
+          invoiceUrl={selectedFinishDirectCheckoutAvailable ? undefined : selectedInvoiceUrl}
           product={product}
           selection={selection}
           quantity={quantity}

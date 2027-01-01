@@ -20,6 +20,7 @@ export type ArtworkDiscoveryItem = {
   id: string
   href: string
   imageUrl?: string
+  roomPreview?: string
   title: string
   artistName: string
   category: string

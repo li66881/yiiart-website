@@ -21,6 +21,7 @@ interface Props {
 async function getArtworks() {
   const artworks = await client.fetch(`*[_type == "artwork" && ${PUBLIC_ARTWORK_GROQ_FILTER}] | order(featured desc, _createdAt desc){
     ...,
+    "roomPreview":roomScenes[0].asset->url,
     artist->{name}
   }`)
   return Array.isArray(artworks) ? artworks.map(normalizePublicArtworkFramingNotes) : []
@@ -83,14 +84,15 @@ export default async function ArtworksPage({ searchParams }: Props) {
   const requestedCategory = firstQueryValue(params.category)
   const activeCategory = resolveArtworkCategoryFilter(requestedCategory) || ""
   const initialDiscovery = buildArtworkDiscoveryInitialState(params)
-  const [artworks, categoryInventory] = await Promise.all([
+  const [artworks, categoryInventory, curated] = await Promise.all([
     getCategoryArtworks(activeCategory).catch(() => []),
     client.fetch<Array<{ category?: string | null }>>(`*[_type == "artwork" && ${PUBLIC_ARTWORK_GROQ_FILTER}]{category}`).catch(() => []),
+    client.fetch<string[]>('*[_id=="homeSelection"][0].groups[].works[]._ref').catch(() => []),
   ])
   const categoryLinks = getPopulatedArtworkCategories(categoryInventory)
   const artworkItems = artworks.map((artwork: any) => {
     const imageUrl = getArtworkImageUrl(artwork, { width: 700 })
-    return buildArtworkDiscoveryItem(artwork, imageUrl)
+    return {...buildArtworkDiscoveryItem(artwork, imageUrl), roomPreview: artwork.roomPreview}
   })
 
   return (
@@ -101,7 +103,7 @@ export default async function ArtworksPage({ searchParams }: Props) {
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
           <ArtworksPageHeroCopy activeCategory={activeCategory} />
 
-          <nav aria-label="Artwork styles" className="mb-8 flex flex-wrap gap-x-6 gap-y-1 border-b border-stone-200 pb-3 text-sm">
+          <nav aria-label="Artwork styles" className="mb-2 flex overflow-x-auto whitespace-nowrap gap-x-5 border-b border-stone-200 text-sm md:mb-5 md:flex-wrap [&_a]:no-underline [&_a[aria-current]]:font-semibold">
             <Link href="/artworks" aria-current={!activeCategory ? "page" : undefined} className="inline-flex min-h-11 items-center underline underline-offset-4">All artworks</Link>
             {categoryLinks.map((category) => (
               <Link key={category} href={`/artworks?category=${encodeURIComponent(category)}`} aria-current={activeCategory === category ? "page" : undefined} className="inline-flex min-h-11 items-center underline underline-offset-4">
@@ -112,6 +114,8 @@ export default async function ArtworksPage({ searchParams }: Props) {
 
           <ArtworkDiscoveryGrid
             initialTone={typeof params.tone === "string" ? params.tone : undefined}
+            key={JSON.stringify(params)}
+            curated={curated || []}
             items={artworkItems}
             initialFilters={initialDiscovery.filters}
             initialSort={initialDiscovery.sortMode}

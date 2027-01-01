@@ -14,7 +14,7 @@ export default function ChatWidget() {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const defaultUrl = useMemo(() => getWhatsAppUrl(), [])
-  const showOnMobile = shouldShowFloatingChatOnMobile(pathname)
+  const showOnMobile = shouldShowFloatingChatOnMobile(pathname) && pathname !== "/" && pathname !== "/artworks"
   const mobilePosition = showOnMobile ? "bottom-24 right-4" : "bottom-6 right-6"
   const mobileVisibility = showOnMobile ? "flex" : "hidden md:flex"
   const mobilePanelVisibility = showOnMobile ? "block" : "hidden md:block"

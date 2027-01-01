@@ -17,8 +17,8 @@ export default function HeroSection({ artwork, selection }: HeroSectionProps) {
           <h1>{selection.heading || "Hand-painted art for your space."}</h1>
           <p>{selection.intro}</p>
           <div className={styles.projectHeroActions}>
-            <a className={styles.projectPrimary} href="#featured-works">Shop the collection</a>
-            <Link className={styles.projectSecondary} href="/trade">For hotels and restaurants</Link>
+            <a className={styles.projectPrimary} href="/artworks">Shop All Paintings</a>
+            <Link className={styles.projectSecondary} href="#featured-works">Featured Art</Link>
           </div>
         </> : <>
         <p className={styles.projectEyebrow}>For hotels and restaurants</p>
@@ -42,7 +42,7 @@ export default function HeroSection({ artwork, selection }: HeroSectionProps) {
               sizes="(min-width: 1600px) 860px, (min-width: 901px) 56vw, 94vw"
             />
           </Link>
-          <figcaption><Link href={artwork.href}>{artwork.title} <span aria-hidden="true">↗</span></Link></figcaption>
+          <figcaption><Link href={artwork.href}>{artwork.title.split(" – ")[0]} <span aria-hidden="true">↗</span></Link></figcaption>
         </figure>
       )}
     </section>

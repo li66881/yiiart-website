@@ -19,7 +19,7 @@
   --yiiart-clay: #a4a4a4;
   --yiiart-content: 1600px;
   --yiiart-gutter: clamp(16px, 2.5vw, 48px);
-  --yiiart-header-offset: 124px;
+  --yiiart-header-offset: 92px;
   --yiiart-radius-badge: 100px;
   --yiiart-radius-button: 3.75rem;
   --yiiart-icon-weight: 1.5px;
@@ -155,4 +155,14 @@ img {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+#home-style-heading, #home-room-heading {scroll-margin-top:110px}
+.optimized-storefront-header nav a:hover {text-decoration:underline;text-underline-offset:5px}
+@media(max-width:767px){
+ .optimized-product-page nav[aria-label=Breadcrumb] {display:none}
+ .optimized-product-page > div:first-child {padding-top:12px}
+ .optimized-product-grid .meson-discovery-toolbar {gap:6px;flex-direction:row;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px}
+ .optimized-product-grid select {max-width:100%;font-size:16px}
+ .optimized-product-grid .meson-discovery-toolbar select {padding:6px 8px;max-width:154px}
 }

@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { getWhatsAppUrl } from "@/lib/site"
 import { useEffect, useState, type ReactNode } from "react"
 import { signOut, useSession } from "next-auth/react"
 import SearchDialog from "@/components/SearchDialog"
@@ -75,7 +76,7 @@ export default function HeaderClient({ navigationState }: HeaderClientProps) {
 
   return (
     <header className="optimized-storefront-header fixed left-0 right-0 top-0 z-50 border-b border-[#e5e5e5] bg-white text-[#171717]">
-      <div className="bg-[#e8e4d8] px-4 py-2 text-center text-[11px] font-normal tracking-[0.04em] text-[#171717]">
+      <div className="md:hidden bg-[#e8e4d8] px-4 py-2 text-center text-[11px] font-normal tracking-[0.04em] text-[#171717]">
         Hand-painted art, custom sizes, and worldwide delivery.
       </div>
 
@@ -115,6 +116,11 @@ export default function HeaderClient({ navigationState }: HeaderClientProps) {
           <IconButton label={t("common.search")} onClick={openSearch}>
             <SearchIcon />
           </IconButton>
+          <nav aria-label="Shop" className="hidden xl:flex items-center gap-6 ml-5 text-sm">
+            <Link href="/artworks">Shop All</Link>
+            <Link href="/#home-room-heading">By Room</Link>
+            <Link href="/#home-style-heading">By Style</Link>
+          </nav>
         </div>
 
         <Link href="/" className="justify-self-center" onClick={closeMenu} aria-label="YiiArt home">
@@ -122,6 +128,11 @@ export default function HeaderClient({ navigationState }: HeaderClientProps) {
         </Link>
 
         <div className="flex items-center justify-end">
+          <nav aria-label="Services" className="hidden xl:flex items-center gap-6 mr-5 text-sm">
+            <Link href="/custom-painting">Custom Art</Link>
+            <Link href="/trade">Trade</Link>
+            <Link href="/about">Our Story</Link>
+          </nav>
           <HeaderCountLink href="/wishlist" label={t("common.wishlist")} count={wishlistItems.length}>
             <HeartIcon />
           </HeaderCountLink>
@@ -172,6 +183,7 @@ export default function HeaderClient({ navigationState }: HeaderClientProps) {
                     {item.label}
                   </Link>
                 ))}
+                <a href={getWhatsAppUrl()} className="border-b border-[#e5e5e5] py-3.5 md:hidden" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
                 <Link href="/contact" onClick={closeMenu} className="border-b border-[#e5e5e5] py-3.5">
                   Art advisory
                 </Link>

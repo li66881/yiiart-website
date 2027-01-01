@@ -36,6 +36,8 @@ async function getData() {
       roomTypes,
       colorFamilies,
       "sceneUrl": roomScenes[0].asset->url,
+      "scenes": roomScenes[]{role, "url":asset->url},
+      "secondScene": roomScenes[1].asset->url,
       seriesSlug,
       collectionType,
       featured,
