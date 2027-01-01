@@ -181,7 +181,7 @@ export default function ArtworkDiscoveryGrid({
                         />
                         <span>{translateOption(option)}</span>
                       </span>
-                      <span className="text-stone-400">{count}</span>
+                      <span className="text-stone-600">{count}</span>
                     </label>
                   )
                 })}

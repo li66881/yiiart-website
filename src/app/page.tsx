@@ -28,7 +28,7 @@ async function getData() {
       category,
       medium,
       tags,
-      price,
+      "price": select(productionModel == "hand_painted_to_order" => standardSizes[priceCny > 0][0].priceCny, price),
       dimensions,
       widthCm,
       heightCm,
