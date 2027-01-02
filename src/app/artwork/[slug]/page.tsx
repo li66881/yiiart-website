@@ -473,11 +473,13 @@ async function ArtworkContent({
 
           <div className={storefrontStyles.mesonProductLayout}>
             <div>
-              <ProductGallery media={galleryMedia} alt={artworkImageAlt} />
+              <ProductGallery ratio={Number(artwork.widthCm) / Number(artwork.heightCm)} media={galleryMedia} alt={artworkImageAlt} />
             </div>
 
             <div className="lg:sticky lg:top-[calc(var(--yiiart-header-offset)+18px)] lg:self-start">
               <ProductPurchasePanel
+                referenceWidth={Number(artwork.widthCm)}
+                referenceHeight={Number(artwork.heightCm)}
                 product={displayProduct}
                 initialSize={initialVariant.sizeId}
                 initialFinish={initialVariant.finishId}

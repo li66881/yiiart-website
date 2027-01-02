@@ -9,11 +9,12 @@ import { buildProductGalleryLabelModel } from "@/lib/storefront/product-gallery-
 import styles from "./storefront.module.css"
 
 type Props = {
+  ratio?: number
   media: ProductMediaItem[]
   alt: string
 }
 
-export default function ProductGallery({ media, alt }: Props) {
+export default function ProductGallery({ media, alt, ratio = 1 }: Props) {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [zoom, setZoom] = useState(1)
@@ -118,7 +119,7 @@ export default function ProductGallery({ media, alt }: Props) {
       ) : null}
 
       <div className={styles.galleryMain}>
-        <div className={styles.galleryStage}>
+        <div className={styles.galleryStage} data-format={selectedIndex !== 0 ? "square" : ratio > 2 ? "wide" : ratio > 1.08 ? "horizontal" : ratio < 0.93 ? "vertical" : "square"}>
           {selectedMedia.type === "video" ? (
             <video
               key={selectedMedia.url}

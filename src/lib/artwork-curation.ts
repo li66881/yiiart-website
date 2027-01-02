@@ -39,3 +39,8 @@ export function groupArtworks<T>(items: T[], groupFor: (item: T) => string, pref
     return items ? [{ name, items }] : []
   })
 }
+
+export function resolveBrowseGroup<T>(groups: {name: string; items: T[]}[], selected?: string) {
+  if (!selected) return undefined
+  return groups.find(group => group.name === selected) ?? {name: selected, items: [] as T[]}
+}

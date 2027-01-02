@@ -68,7 +68,7 @@ export default function HomeProductCard({ artwork, presentation, badge = null, c
               )}
             </>
           ) : (
-            <div className="flex h-full items-center justify-center px-4 text-center text-sm text-[#a4a4a4]">
+            <div className="flex h-full items-center justify-center px-4 text-center text-sm text-stone-600">
               Image on request
             </div>
           )}
@@ -83,13 +83,13 @@ export default function HomeProductCard({ artwork, presentation, badge = null, c
         </div>
 
         <div className="grid gap-1.5 pt-3">
-          {!presentation && <p className="text-[12px] text-[#a4a4a4]">{meta}</p>}
-          <div className={presentation ? "grid gap-1" : "flex items-start justify-between gap-3"}>
-            <h3 className="text-[16px] font-medium leading-snug text-[#1d1d1d]">{presentation ? title.split(" \u2013 ")[0] : title}</h3>
-            <p className="shrink-0 text-right text-[16px] font-medium text-[#1d1d1d]">
+          {!presentation && <p className="text-[12px] text-stone-600">{meta}</p>}
+          <div className="grid gap-1">
+            <h3 className="text-[16px] font-medium leading-snug text-[#1d1d1d]">{title.split(" \u2013 ")[0]}</h3>
+            <p className="shrink-0 text-left text-[15px] font-medium text-[#1d1d1d]">
               {fromPrice ? (
                 <>
-                  <span className="text-[12px] font-normal text-[#a4a4a4]">From </span>
+                  <span className="text-[12px] font-normal text-stone-600">From </span>
                   <PriceText amountCny={artwork.price} />
                 </>
               ) : (
@@ -98,7 +98,7 @@ export default function HomeProductCard({ artwork, presentation, badge = null, c
             </p>
           </div>
           {!presentation && <>
-          <p className="text-[13px] text-[#a4a4a4]">
+          <p className="text-[13px] text-stone-600">
             {compact ? artist : formatArtworkDimensions(artwork) || artist}
           </p>
           <span className="pt-1 text-[13px] font-medium text-[#1d1d1d] underline-offset-4 group-hover:underline">

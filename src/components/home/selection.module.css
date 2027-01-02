@@ -17,3 +17,13 @@
   .mode button {padding:0 12px}
   .grid h3 {font-size:15px}
 }
+
+.showAll {display:block;margin:28px auto 0;border:1px solid #334639;color:#27392d;padding:13px 24px;font-size:14px}
+.showAll:hover {background:#303c33;color:white}
+@media(max-width:767px){
+ .heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .heading h2 {font-size:clamp(21px,5vw,26px)}
+ .mode button {font-size:12px;padding:0 9px}
+ .groups {display:flex;gap:0 17px;margin:6px 0 14px}
+ .groups button {min-height:40px;color:#434a44}
+}

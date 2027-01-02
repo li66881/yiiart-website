@@ -64,8 +64,8 @@ export default function CookieConsent() {
 
   return (
     <div ref={bannerRef} className="fixed inset-x-0 bottom-0 z-[60] border-t bg-white/95 backdrop-blur">
-      <div className="container mx-auto flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between md:py-4">
-        <p className="max-w-2xl text-xs leading-5 text-gray-600 md:text-sm">
+      <div className="container mx-auto flex flex-col gap-2 px-4 py-2 md:flex-row md:items-center md:justify-between md:py-4">
+        <p className="max-w-2xl text-xs leading-4 text-gray-600 md:text-sm">
           {t("cookie.message")}
         </p>
         <div className="grid grid-cols-2 gap-2 md:flex md:flex-row">

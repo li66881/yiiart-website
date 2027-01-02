@@ -1242,3 +1242,36 @@
     animation: none;
   }
 }
+
+.quoteAction {background:#171717;color:white;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:24px;padding:0 16px;font-size:14px}
+.finishPrice {color:#514d48;font-size:12px}
+.creation summary {font-weight:500;color:#26231f}
+.creation[open] summary {margin-bottom:8px}
+@media(max-width:767px){
+  .galleryStage[data-format=square] {aspect-ratio:1}
+  .galleryStage[data-format=horizontal] {aspect-ratio:4/3}
+  .galleryStage[data-format=vertical] {aspect-ratio:4/5;max-height:52svh;width:100%}
+  .galleryStage[data-format=wide] {aspect-ratio:1.65}
+  .galleryStage[data-format=wide] .galleryArrow {top:auto;bottom:0;transform:none;background:#303c33}
+  .purchasePanel h1 {font-size:26px;line-height:1.15}
+  .purchasePanel {display:flex;flex-direction:column}
+  .purchasePanel .priceBlock {order:-1;margin:0 0 10px;padding:8px 0}
+  .purchasePanel .kickerRow,.purchasePanel h1 {order:-2}
+  .purchasePanel .disclosure {font-size:12px;line-height:1.4}
+  .stickySelectionSummary {color:#45403c;font-size:12px;min-width:0}
+  .stickySelectionSummary strong {font-size:16px;color:#212620}
+  .stickyPurchaseBar button {background:#303c33;border-radius:24px}
+  :global(body[data-cookie-consent-visible="true"]) .stickyPurchaseShell {display:none}
+  :global(body:has([aria-modal="true"])) .stickyPurchaseShell {display:none}
+  .sizeSelect {font-size:16px}
+}
+
+@media(max-width:767px){
+  .stickySelectionSummary span {font-size:12px;color:#45403c}
+  .stickySelectionSummary strong span {font-size:16px;color:#15251b;font-weight:600}
+  .thumbnailGrid .thumbnail {width:60px;height:60px}
+  .purchasePanel h1 {margin:6px 0 12px}
+  .purchasePanel .artist {margin:6px 0}
+  .finishSelector p {margin-block:6px 12px}
+  .purchasePanel .sizeSelectLabel {margin-bottom:8px}
+}

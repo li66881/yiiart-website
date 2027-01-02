@@ -20,12 +20,12 @@ export function ArtworksPageHeroCopy({ activeCategory }: ArtworksPageCopyProps) 
     : t("artworksPage.description")
 
   return (
-    <div className="mb-7 grid gap-3 border-b border-stone-200 pb-7 md:grid-cols-[minmax(0,0.75fr)_minmax(340px,1.25fr)] md:items-end">
+    <div className="mb-1 md:mb-5 grid gap-3 md:border-b border-stone-200 md:pb-5 md:grid-cols-[minmax(0,0.75fr)_minmax(340px,1.25fr)] md:items-end">
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase text-[#75432f]">Curated handmade art</p>
+        <p className="hidden md:block mb-2 text-xs font-semibold uppercase text-[#75432f]">Curated handmade art</p>
         <h1 className="max-w-[14ch] text-4xl font-light leading-none md:text-5xl">{title}</h1>
       </div>
-      <p className="max-w-2xl text-sm leading-7 text-stone-600 md:justify-self-end">
+      <p className="hidden md:block max-w-2xl text-sm leading-7 text-stone-600 md:justify-self-end">
         {description}
       </p>
     </div>

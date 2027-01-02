@@ -19,10 +19,11 @@ import {
   sortArtworkDiscoveryItems,
   type ArtworkCollectionTab,
 } from "@/lib/artwork-discovery"
-import { artworkTones, getArtworkTone, groupArtworks } from "@/lib/artwork-curation"
+import { resolveBrowseGroup, artworkTones, getArtworkTone, groupArtworks } from "@/lib/artwork-curation"
 import { visibleFilterOptions } from "@/lib/storefront/editorial-presentation"
 
 type ArtworkDiscoveryGridProps = {
+  curated?: string[]
   items: ArtworkDiscoveryItem[]
   initialFilters?: Partial<ArtworkFilterState>
   initialSort?: ArtworkSortMode
@@ -31,7 +32,7 @@ type ArtworkDiscoveryGridProps = {
 }
 
 export default function ArtworkDiscoveryGrid({
-  items,
+  items, curated,
   initialFilters,
   initialSort = "featured",
   initialTone,
@@ -41,6 +42,7 @@ export default function ArtworkDiscoveryGrid({
   const [filters, setFilters] = useState<ArtworkFilterState>(() => normalizeArtworkFilters(initialFilters))
   const [sortMode, setSortMode] = useState<ArtworkSortMode>(initialSort)
   const [collection, setCollection] = useState<ArtworkCollectionTab>("all")
+  const [inRoom, setInRoom] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [filtersVisible, setFiltersVisible] = useState(true)
   const [browseBy, setBrowseBy] = useState<"tone" | "style">("tone")
@@ -53,19 +55,23 @@ export default function ArtworkDiscoveryGrid({
   )
 
   const filteredItems = useMemo(() => {
-    return sortArtworkDiscoveryItems(
+    const sorted = sortArtworkDiscoveryItems(
       collectionItems.filter((item) => artworkMatchesFilters(item, filters)),
       sortMode,
     )
-  }, [collectionItems, filters, sortMode])
+    if (sortMode !== "featured" || !curated?.length) return sorted
+    const rank = new Map(curated.map((id, i) => [id, i]))
+    return sorted.sort((a,b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size))
+  }, [collectionItems, filters, sortMode, curated])
 
   const groups = useMemo(() => groupArtworks(
     filteredItems,
     (item) => browseBy === "tone" ? item.tone || "Unclassified" : item.category || "Unclassified",
     browseBy === "tone" ? artworkTones : artworkFilterGroups[0].options,
   ), [browseBy, filteredItems])
-  const group = groups.find(({ name }) => name === selectedGroup) || groups[0]
-  const visibleItems = group?.items || []
+  const group = resolveBrowseGroup(groups, selectedGroup)
+  const visibleItems = group?.items ?? filteredItems
+  const reset = () => { setSelectedGroup(undefined); setFilters(emptyArtworkFilters) }
 
   const optionCounts = useMemo(() => buildOptionCounts(collectionItems), [collectionItems])
   const translateOption = (option: string) => {
@@ -74,8 +80,8 @@ export default function ArtworkDiscoveryGrid({
   }
 
   return (
-    <div className="optimized-product-grid">
-      <div className="mb-9 flex gap-1 overflow-hidden border-b border-black/20 md:overflow-x-auto" role="tablist" aria-label="Artwork collections">
+    <div className="optimized-product-grid scroll-mt-24">
+      <div className="mb-3 md:mb-6 flex gap-1 overflow-hidden border-b border-black/20 md:overflow-x-auto" role="tablist" aria-label="Artwork collections">
         {([
           ["all", "All Art", "All"],
           ["new_collection", "New Collections", "New Works"],
@@ -99,31 +105,51 @@ export default function ArtworkDiscoveryGrid({
         ))}
       </div>
 
-      <div className={`grid gap-8 ${filtersVisible ? "lg:grid-cols-[220px_minmax(0,1fr)]" : ""} xl:gap-10`}>
-      {filtersVisible ? <aside className="border-y border-black/15 bg-[#f4f0e8] px-3 lg:sticky lg:top-[calc(var(--yiiart-header-offset)+24px)] lg:self-start lg:border-0 lg:bg-transparent lg:px-0">
+      <div className={`grid gap-3 lg:gap-8 ${filtersVisible ? "lg:grid-cols-[220px_minmax(0,1fr)]" : ""} xl:gap-10`}>
+      <aside className={`${filtersVisible ? "" : "lg:hidden"} border-y border-black/15 bg-[#f4f0e8] px-3 lg:sticky lg:top-[calc(var(--yiiart-header-offset)+24px)] lg:self-start lg:border-0 lg:bg-transparent lg:px-0`}>
         <button
           type="button"
           onClick={() => setFiltersOpen((open) => !open)}
           aria-expanded={filtersOpen}
           aria-controls="artwork-filter-options"
-          className="flex min-h-14 w-full items-center justify-between py-3 text-sm lg:hidden"
+          className="flex min-h-11 w-full items-center justify-between py-3 text-sm lg:hidden"
         >
-          <span>{t("discovery.filters")}{activeCount > 0 ? ` (${activeCount})` : ""}</span>
+          <span>{t("discovery.filters")}{activeCount || group ? ` (${activeCount + Number(Boolean(group))})` : ""}</span>
           <span aria-hidden="true">{filtersOpen ? "−" : "+"}</span>
         </button>
 
         <div id="artwork-filter-options" className={`${filtersOpen ? "block" : "hidden"} pb-5 lg:block lg:pb-0`}>
+        <div className="mb-5 grid gap-3 border-y border-stone-300 py-4 min-[360px]:grid-cols-2 lg:grid-cols-1">
+          <label className="grid gap-1 text-xs font-medium text-stone-700">
+            Browse by
+            <select aria-label="Browse by" className="min-h-11 w-full rounded-none border border-stone-300 bg-white px-3 text-sm text-stone-950" value={browseBy} onChange={(event) => {
+              setBrowseBy(event.target.value === "style" ? "style" : "tone")
+              setSelectedGroup(undefined)
+            }}>
+              <option value="tone">Colour tone</option>
+              <option value="style">Style</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-stone-700">
+            {browseBy === "tone" ? "Colour tone" : "Style"}
+            <select aria-label={browseBy === "tone" ? "Choose colour tone" : "Choose artwork style"} className="min-h-11 w-full rounded-none border border-stone-300 bg-white px-3 text-sm text-stone-950" value={group?.name || ""} disabled={!groups.length && !group} onChange={(event) => setSelectedGroup(event.target.value)}>
+              <option value="">{browseBy === "tone" ? "All colours" : "All styles"}</option>
+              {group && !group.items.length && <option value={group.name}>{group.name} (0)</option>}
+              {groups.map(({ name, items }) => <option key={name} value={name}>{browseBy === "style" ? translateOption(name) : name} ({items.length})</option>)}
+            </select>
+          </label>
+        </div>
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase text-stone-500">{t("discovery.filters")}</p>
             <p className="mt-1 text-sm text-stone-600">
-              {formatResultCount(t("discovery.resultCount"), filteredItems.length, collectionItems.length)}
+              {formatResultCount(t("discovery.resultCount"), visibleItems.length, collectionItems.length)}
             </p>
           </div>
           <button
             type="button"
-            onClick={() => setFilters(emptyArtworkFilters)}
-            disabled={activeCount === 0}
+            onClick={reset}
+            disabled={activeCount === 0 && !group}
             className="text-sm underline underline-offset-4 disabled:text-stone-300"
           >
             {t("discovery.clear")}
@@ -155,7 +181,7 @@ export default function ArtworkDiscoveryGrid({
                         />
                         <span>{translateOption(option)}</span>
                       </span>
-                      <span className="text-stone-400">{count}</span>
+                      <span className="text-stone-600">{count}</span>
                     </label>
                   )
                 })}
@@ -164,28 +190,13 @@ export default function ArtworkDiscoveryGrid({
           ))}
         </div>
         </div>
-      </aside> : null}
+        {filtersOpen && <button type="button" className="sticky bottom-2 mb-3 w-full bg-[#303c33] p-3 text-white lg:hidden" onClick={() => {
+          setFiltersOpen(false)
+          document.querySelector(".optimized-product-grid")?.scrollIntoView({block:"start"})
+        }}>Show {visibleItems.length} artworks</button>}
+      </aside>
 
-      <section>
-        <div className="mb-5 grid gap-3 border-y border-stone-300 py-4 min-[360px]:grid-cols-2">
-          <label className="grid gap-1 text-xs font-medium text-stone-700">
-            Browse by
-            <select aria-label="Browse by" className="min-h-11 w-full rounded-none border border-stone-300 bg-white px-3 text-sm text-stone-950" value={browseBy} onChange={(event) => {
-              setBrowseBy(event.target.value === "style" ? "style" : "tone")
-              setSelectedGroup(undefined)
-            }}>
-              <option value="tone">Colour tone</option>
-              <option value="style">Style</option>
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs font-medium text-stone-700">
-            {browseBy === "tone" ? "Colour tone" : "Style"}
-            <select aria-label={browseBy === "tone" ? "Choose colour tone" : "Choose artwork style"} className="min-h-11 w-full rounded-none border border-stone-300 bg-white px-3 text-sm text-stone-950" value={group?.name || ""} disabled={!group} onChange={(event) => setSelectedGroup(event.target.value)}>
-              {!group && <option value="">No matching groups</option>}
-              {groups.map(({ name, items }) => <option key={name} value={name}>{browseBy === "style" ? translateOption(name) : name} ({items.length})</option>)}
-            </select>
-          </label>
-        </div>
+      <section className="min-w-0">
         <div className="meson-discovery-toolbar mb-5 flex flex-col justify-between gap-3 border-b border-stone-200 pb-4 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -201,7 +212,8 @@ export default function ArtworkDiscoveryGrid({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap gap-2">
+          {(group || activeCount > 0) && <button type="button" onClick={reset} className="text-sm underline">Clear all</button>}
+          <div className="flex flex-wrap gap-2 empty:hidden">
             {activeCount > 0 ? (
               activeFilterLabels(filters, t, translateOption).map((label) => (
                 <span key={label} className="rounded-full border border-black/15 bg-[#fffdf8] px-3 py-1 text-xs text-stone-600">
@@ -212,7 +224,7 @@ export default function ArtworkDiscoveryGrid({
           </div>
 
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-stone-500">{t("discovery.sort")}</span>
+            <span className="sr-only md:not-sr-only text-stone-500">{t("discovery.sort")}</span>
             <select
               aria-label="Sort artworks"
               value={sortMode}
@@ -229,17 +241,24 @@ export default function ArtworkDiscoveryGrid({
           </div>
         </div>
 
-        <div className={`grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 md:grid-cols-3 ${filtersVisible ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
+        {items.some(item => item.roomPreview) && (
+          <div role="group" aria-label="Artwork preview" className="mb-4 flex gap-5 text-sm">
+            {["Artwork", "In room"].map((label,i) => <button key={label} type="button"
+              aria-pressed={inRoom === Boolean(i)} onClick={() => setInRoom(Boolean(i))}
+              className="min-h-10 border-b-2 border-transparent text-stone-600 aria-pressed:border-[#303c33] aria-pressed:text-[#17261e]">{label}</button>)}
+          </div>
+        )}
+        <div className={`grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-10 md:grid-cols-3 ${filtersVisible ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
           {visibleItems.length > 0 ? (
             visibleItems.map((artwork) => (
-              <ArtworkTile key={artwork.id} artwork={artwork} translateOption={translateOption} />
+              <ArtworkTile key={artwork.id} artwork={artwork} inRoom={inRoom} translateOption={translateOption} />
             ))
           ) : (
             <div className="col-span-full border-y border-stone-200 py-12 text-center text-stone-500">
               <p>{emptyText || t("discovery.empty")}</p>
               <button
                 type="button"
-                onClick={() => setFilters(emptyArtworkFilters)}
+                onClick={reset}
                 className="mt-4 text-sm underline underline-offset-4"
               >
                 {t("discovery.reset")}
@@ -260,22 +279,23 @@ export default function ArtworkDiscoveryGrid({
 }
 
 function ArtworkTile({
-  artwork,
+  artwork, inRoom,
   translateOption,
 }: {
   artwork: ArtworkDiscoveryItem
+  inRoom: boolean
   translateOption: (option: string) => string
 }) {
   return (
-    <Link href={artwork.href} className="meson-product-card group block">
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#f5f4f0]">
+    <Link href={artwork.href} className="meson-product-card group block" aria-label={artwork.title}>
+      <div className="relative aspect-square overflow-hidden bg-[#f5f4f0]">
         {artwork.imageUrl ? (
           <Image
-            src={artwork.imageUrl}
-            alt={buildArtworkTileAlt(artwork, translateOption)}
+            src={inRoom && artwork.roomPreview ? artwork.roomPreview : artwork.imageUrl}
+            alt={inRoom && artwork.roomPreview ? `${artwork.title} in a room` : buildArtworkTileAlt(artwork, translateOption)}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-            className="object-contain p-3 transition-opacity duration-300"
+            className={inRoom && artwork.roomPreview ? "object-contain" : "object-contain p-2 transition-opacity duration-300"}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-stone-400">Artwork</div>
@@ -284,14 +304,14 @@ function ArtworkTile({
       <div className="bg-transparent px-0 py-3">
         <div className="mt-1.5 grid gap-1.5 sm:flex sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0">
-            <h3 className="text-sm font-medium leading-snug text-stone-950 sm:text-base">{artwork.title}</h3>
+            <h3 className="text-sm font-medium leading-snug text-stone-950 sm:text-base">{artwork.title.split(" – ")[0]}</h3>
           </div>
           <p className="shrink-0 text-sm font-medium text-stone-950 sm:text-right">
-            <span className="text-[12px] font-normal text-[#a4a4a4]">From </span>
+            <span className="text-[12px] font-normal text-stone-600">From </span>
             <PriceText amountCny={artwork.price} />
           </p>
         </div>
-        <p className="mt-2 text-xs leading-5 text-stone-500 sm:mt-3 sm:text-sm">
+        <p className="mt-1 text-xs leading-5 text-stone-600 sm:mt-3 sm:text-sm">
           {artwork.dimensions || "Size on request"}
         </p>
       </div>

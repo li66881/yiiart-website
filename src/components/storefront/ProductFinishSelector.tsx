@@ -11,6 +11,7 @@ import {
 import styles from "./storefront.module.css"
 
 type Props = {
+  requiresConfirmation?: boolean
   finishes: NormalizedFinishOption[]
   rolledPriceCny: number
   selectedId: string
@@ -18,6 +19,7 @@ type Props = {
 }
 
 export function ProductFinishSelector({
+  requiresConfirmation,
   finishes,
   rolledPriceCny,
   selectedId,
@@ -28,6 +30,7 @@ export function ProductFinishSelector({
   return (
     <fieldset className={`${styles.options} ${styles.finishSelector}`}>
       <legend>Choose a presentation</legend>
+      {requiresConfirmation && finishes.length > 1 && <p className="text-sm text-stone-700">Stretched and framed works require shipping confirmation before payment.</p>}
       <div className={styles.finishGrid}>
         {viewModel.choices.map((finish) => (
           <label

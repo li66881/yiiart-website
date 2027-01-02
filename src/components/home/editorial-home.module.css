@@ -963,3 +963,13 @@
 @media (max-width: 767px) {
   .featured { scroll-margin-top: 96px; }
 }
+
+@media(max-width:767px){
+ .projectHero {gap:15px;padding-block:18px}
+ .projectHeroCopy h1 {font-size:clamp(32px,8.7vw,40px);line-height:1.07;max-width:21ch}
+ .projectHeroCopy > p:last-of-type {margin-top:9px;line-height:1.5}
+ .projectHeroActions {display:flex;align-items:center;gap:14px;margin-top:13px}
+ .projectHeroActions a {font-size:13px}
+ .projectHero figure {margin:0}
+ .featured {padding-top:24px}
+}

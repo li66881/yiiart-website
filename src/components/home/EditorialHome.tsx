@@ -73,7 +73,7 @@ export default function EditorialHome({ artworks, selection }: EditorialHomeProp
   const artistGroup = artistGroups.find(({ items }) => items.length >= 3) || artistGroups[0]
   const heroArtwork = chosen[0] || pickHomepageHeroArtworks(uniqueArtworks([...newArrivals, ...featuredArtworks, ...withImages]), 1)[0]
   const heroImage = heroArtwork
-    ? heroArtwork.sceneUrl || pickArtworkSceneStill(heroArtwork)?.url || getArtworkImageUrl(heroArtwork, { width: 1800 })
+    ? heroArtwork.secondScene || heroArtwork.sceneUrl || pickArtworkSceneStill(heroArtwork)?.url || getArtworkImageUrl(heroArtwork, { width: 1800 })
     : undefined
   const hero = heroArtwork && heroImage ? {
     imageUrl: heroImage,
@@ -115,6 +115,41 @@ export default function EditorialHome({ artworks, selection }: EditorialHomeProp
         </div>
       </aside>
 
+      <section className={`${styles.section} ${styles.rooms}`} aria-labelledby="home-room-heading">
+        <div className={styles.shell}>
+          <div className={styles.sectionHeading}>
+            <h2 id="home-room-heading">Shop by room</h2>
+          </div>
+          <div className={styles.roomShows}>
+            {roomShows.map((room) => {
+              const collection = room.collectionSlug && getMarketingCollection(room.collectionSlug)
+              const matched = withImages.filter((artwork) => collection
+                ? matchesMarketingCollection(artwork, collection)
+                : Array.isArray(artwork.roomTypes) &&
+                artwork.roomTypes.some((tag: unknown) =>
+                  typeof tag === "string" && tag.trim().toLowerCase() === room.title.toLowerCase()
+                )
+              )
+              const scene = room.sceneRole
+                ? matched.flatMap(getApprovedProductMedia).find((media) => media.type === "image" && media.role === room.sceneRole)
+                : undefined
+              const roomImage = room.sceneRole ? [...chosen, ...matched]
+                .flatMap(work => work.scenes || []).find(image => image?.role === room.sceneRole && image.url) : undefined
+              const image = roomImage?.url || scene?.url
+                || (matched[0] && getArtworkImageUrl(matched[0], { width: 800, height: 600 }))
+              return (
+                <Link key={room.title} href={room.href} className={styles.roomShow}>
+                  <div className={styles.roomShowMedia}>
+                    {image && <HomeSurfaceMedia image={image} alt="" sizes="(min-width: 960px) 25vw, 50vw" />}
+                  </div>
+                  <span className={styles.roomShowCopy}>{room.title}<span aria-hidden="true">↗</span></span>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
       <section className={`${styles.section} ${styles.popular}`} aria-labelledby="home-style-heading">
         <div className={styles.shell}>
           <div className={styles.sectionHeading}>
@@ -134,39 +169,6 @@ export default function EditorialHome({ artworks, selection }: EditorialHomeProp
                   <span className={styles.mosaicLabel}>
                     <strong>{style.title}</strong>
                   </span>
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className={`${styles.section} ${styles.rooms}`} aria-labelledby="home-room-heading">
-        <div className={styles.shell}>
-          <div className={styles.sectionHeading}>
-            <h2 id="home-room-heading">Shop by room</h2>
-          </div>
-          <div className={styles.roomShows}>
-            {roomShows.map((room) => {
-              const collection = room.collectionSlug && getMarketingCollection(room.collectionSlug)
-              const matched = withImages.filter((artwork) => collection
-                ? matchesMarketingCollection(artwork, collection)
-                : Array.isArray(artwork.roomTypes) &&
-                artwork.roomTypes.some((tag: unknown) =>
-                  typeof tag === "string" && tag.trim().toLowerCase() === room.title.toLowerCase()
-                )
-              )
-              const scene = room.sceneRole
-                ? matched.flatMap(getApprovedProductMedia).find((media) => media.type === "image" && media.role === room.sceneRole)
-                : undefined
-              const image = scene?.url
-                || (matched[0] && getArtworkImageUrl(matched[0], { width: 800, height: 600 }))
-              return (
-                <Link key={room.title} href={room.href} className={styles.roomShow}>
-                  <div className={styles.roomShowMedia}>
-                    {image && <HomeSurfaceMedia image={image} alt="" sizes="(min-width: 960px) 25vw, 50vw" />}
-                  </div>
-                  <span className={styles.roomShowCopy}>{room.title}<span aria-hidden="true">↗</span></span>
                 </Link>
               )
             })}

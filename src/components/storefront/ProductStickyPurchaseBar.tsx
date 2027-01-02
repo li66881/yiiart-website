@@ -14,6 +14,10 @@ type Props = {
   selection: ProductSelection
   quantity: number
   mainActionPassed: boolean
+  beforeAction?: boolean
+  configure?: boolean
+  invoiceUrl?: string
+  onConfigure?: () => void
   onAdd: () => void
 }
 
@@ -22,7 +26,7 @@ export function ProductStickyPurchaseBar({
   selection,
   quantity,
   mainActionPassed,
-  onAdd,
+  onAdd, onConfigure, beforeAction, configure, invoiceUrl,
 }: Props) {
   const [footerVisible, setFooterVisible] = useState(false)
 
@@ -43,7 +47,7 @@ export function ProductStickyPurchaseBar({
     footerVisible,
   })
 
-  if (!visible || !selection) return null
+  if ((!visible && !beforeAction) || footerVisible || !selection) return null
 
   const image = product.images[0]
 
@@ -58,7 +62,16 @@ export function ProductStickyPurchaseBar({
           <span>{selection.size.label} · {selection.finish.label}</span>
           <strong><PriceText amountCny={selection.priceCny * quantity} /></strong>
         </div>
-        <button type="button" onClick={onAdd}>Add to Cart</button>
+        {configure ? (
+          <button type="button" onClick={() => {
+            const size = document.getElementById("product-size")
+            size?.scrollIntoView({block: "center"})
+            size?.focus({preventScroll:true})
+            onConfigure?.()
+          }}>Choose size</button>
+        ) : invoiceUrl ? (
+          <a className={styles.quoteAction} href={invoiceUrl} target="_blank" rel="noopener noreferrer">Request invoice</a>
+        ) : <button type="button" onClick={onAdd}>Add to Cart</button>}
       </div>
     </aside>
   )
